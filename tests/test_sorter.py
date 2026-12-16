@@ -1,9 +1,6 @@
 """Tests for the sorting logic."""
 
-import tempfile
-import unittest
-from pathlib import Path
-
+import pytest
 from lxml import etree
 
 from xml_alphabetizer.sorter import AttributeOrder
@@ -18,60 +15,71 @@ def run(xml, **settings):
     return etree.tostring(sorted_root).decode()
 
 
-class SortElementTest(unittest.TestCase):
-    """Behaviour of ``sort_element``."""
-
-    def test_sorts_by_tag_at_every_depth(self):
-        self.assertEqual(
-            run('<r><b><d/><c/></b><a/></r>'), '<r><a/><b><c/><d/></b></r>'
-        )
-
-    def test_level_keeps_upper_elements_in_place(self):
-        self.assertEqual(
-            run('<r><b><d/><c/></b><a/></r>', min_depth=1),
+@pytest.mark.parametrize(
+    ('xml', 'settings', 'expected'),
+    [
+        pytest.param(
+            '<r><b><d/><c/></b><a/></r>',
+            {},
+            '<r><a/><b><c/><d/></b></r>',
+            id='sorts-by-tag-at-every-depth',
+        ),
+        pytest.param(
+            '<r><b><d/><c/></b><a/></r>',
+            {'min_depth': 1},
             '<r><b><c/><d/></b><a/></r>',
-        )
-
-    def test_attribute_value_replaces_tag_as_key(self):
-        self.assertEqual(
-            run('<r><a k="2"/><b k="1"/><c/></r>', sort_attribute='k'),
+            id='min-depth-keeps-upper-elements',
+        ),
+        pytest.param(
+            '<r><a k="2"/><b k="1"/><c/></r>',
+            {'sort_attribute': 'k'},
             '<r><b k="1"/><a k="2"/><c/></r>',
-        )
-
-    def test_attribute_order(self):
-        xml = '<r b="1" c="2" a="3"/>'
-        self.assertEqual(run(xml), xml)
-        self.assertEqual(
-            run(xml, attribute_order=AttributeOrder.ASCENDING), '<r a="3" b="1" c="2"/>'
-        )
-        self.assertEqual(
-            run(xml, attribute_order=AttributeOrder.DESCENDING),
-            '<r c="2" b="1" a="3"/>',
-        )
-
-    def test_case_is_secondary(self):
-        self.assertEqual(run('<r><B/><a/><b/></r>'), '<r><a/><b/><B/></r>')
-
-    def test_keeps_leaf_text_and_drops_comments(self):
-        self.assertEqual(run('<r><a>x<!--c-->y</a></r>'), '<r><a>xy</a></r>')
-
-    def test_keeps_namespace_prefixes(self):
-        xml = '<p:r xmlns:p="urn:x"><p:b/><p:a/></p:r>'
-        self.assertEqual(run(xml), '<p:r xmlns:p="urn:x"><p:a/><p:b/></p:r>')
-
-
-class SortFileTest(unittest.TestCase):
-    """Behaviour of ``sort_file``."""
-
-    def test_writes_indented_output_without_declaration(self):
-        with tempfile.TemporaryDirectory() as folder:
-            source = Path(folder, 'in.xml')
-            result = Path(folder, 'out.xml')
-            source.write_text('<?xml version="1.0"?>\n<r>\n <b/>\n <a/>\n</r>\n')
-            output = sort_file(source, result)
-            self.assertEqual(output, '<r>\n  <a/>\n  <b/>\n</r>\n')
-            self.assertEqual(result.read_text(encoding='utf-8'), output)
+            id='attribute-value-replaces-tag',
+        ),
+        pytest.param(
+            '<r><B/><a/><b/></r>',
+            {},
+            '<r><a/><b/><B/></r>',
+            id='case-is-secondary',
+        ),
+        pytest.param(
+            '<r><a>x<!--c-->y</a></r>',
+            {},
+            '<r><a>xy</a></r>',
+            id='keeps-leaf-text-drops-comments',
+        ),
+        pytest.param(
+            '<p:r xmlns:p="urn:x"><p:b/><p:a/></p:r>',
+            {},
+            '<p:r xmlns:p="urn:x"><p:a/><p:b/></p:r>',
+            id='keeps-namespace-prefixes',
+        ),
+    ],
+)
+def test_sort_element(xml, settings, expected):
+    assert run(xml, **settings) == expected
 
 
-if __name__ == '__main__':
-    unittest.main()
+@pytest.mark.parametrize(
+    ('order', 'expected'),
+    [
+        (AttributeOrder.NONE, '<r b="1" c="2" a="3"/>'),
+        (AttributeOrder.ASCENDING, '<r a="3" b="1" c="2"/>'),
+        (AttributeOrder.DESCENDING, '<r c="2" b="1" a="3"/>'),
+    ],
+)
+def test_attribute_order(order, expected):
+    assert run('<r b="1" c="2" a="3"/>', attribute_order=order) == expected
+
+
+def test_sort_file_writes_indented_output_without_declaration(tmp_path):
+    source = tmp_path / 'in.xml'
+    result = tmp_path / 'out.xml'
+    source.write_text(
+        '<?xml version="1.0"?>\n<r>\n <b/>\n <a/>\n</r>\n', encoding='utf-8'
+    )
+
+    output = sort_file(source, result)
+
+    assert output == '<r>\n  <a/>\n  <b/>\n</r>\n'
+    assert result.read_text(encoding='utf-8') == output

@@ -1,25 +1,26 @@
-# XML Alphabetizer
+# xml-alphabetizer-py
 
 A Python and Tkinter port of [XML Alphabetizer](https://www.codeproject.com/Articles/166357/XML-Alphabetizer)
 by Matt Heidenreich, based on the [jafin/XML-Sorter](https://github.com/jafin/XML-Sorter) fork.
 
 ## Run
 
-    python3 -m venv .venv
-    .venv/bin/pip install -e '.[dev]'
-    .venv/bin/xml-alphabetizer
+Requires [Poetry](https://python-poetry.org) 2.
+
+    poetry install
+    poetry run xml-alphabetizer
 
 Tkinter must be available (on Debian and Ubuntu: `apt install python3-tk`).
 **Generate** writes `result.xml` in the current folder, replacing any existing one.
 
 ## Check
 
-    .venv/bin/ruff format --check .
-    .venv/bin/ruff check .
-    .venv/bin/pylint xml_alphabetizer tests
-    .venv/bin/python -m unittest
+    poetry run ruff format --check .
+    poetry run ruff check .
+    poetry run pylint xml_alphabetizer tests
+    poetry run pytest
 
-To apply fixes: `.venv/bin/ruff check --fix . && .venv/bin/ruff format .`
+To apply fixes: `poetry run ruff check --fix . && poetry run ruff format .`
 
 ## Behaviour
 

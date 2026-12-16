@@ -1,29 +1,33 @@
 [build-system]
-requires = ['setuptools>=69']
-build-backend = 'setuptools.build_meta'
+requires = ['poetry-core>=2.0']
+build-backend = 'poetry.core.masonry.api'
 
 [project]
-name = 'xml-alphabetizer'
+name = 'xml-alphabetizer-py'
 version = '0.1.0'
 description = 'Sort the elements and attributes of an XML file alphabetically.'
 readme = 'README.md'
 requires-python = '>=3.10'
 dependencies = ['lxml>=5']
 
-[project.optional-dependencies]
-dev = ['ruff', 'pylint']
-
 [project.gui-scripts]
 xml-alphabetizer = 'xml_alphabetizer.app:main'
 
-[tool.setuptools]
-packages = ['xml_alphabetizer']
+[tool.poetry]
+# The import name differs from the project name, so list it here.
+packages = [{ include = 'xml_alphabetizer' }]
 
 [tool.ruff]
 line-length = 88
 
 [tool.ruff.lint]
-select = ['E', 'F', 'W', 'I', 'Q', 'B', 'UP', 'SIM']
+# Many of flake8's E and W rules only run in Ruff's preview mode.
+preview = true
+# E, W, F and C90 are flake8's own checks.
+select = ['E', 'W', 'F', 'C90', 'I', 'Q', 'B', 'UP', 'SIM']
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 force-single-line = true
@@ -40,3 +44,13 @@ extension-pkg-allow-list = ['lxml']
 [tool.pylint.basic]
 # Test names describe themselves, so they do not need docstrings.
 no-docstring-rgx = '^(_|test_)'
+
+[dependency-groups]
+dev = [
+    "ruff (>=0.15)",
+    "pylint (>=4)",
+    "pytest (>=8)"
+]
+
+[tool.pytest.ini_options]
+testpaths = ['tests']
