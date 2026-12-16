@@ -1,0 +1,42 @@
+[build-system]
+requires = ['setuptools>=69']
+build-backend = 'setuptools.build_meta'
+
+[project]
+name = 'xml-alphabetizer'
+version = '0.1.0'
+description = 'Sort the elements and attributes of an XML file alphabetically.'
+readme = 'README.md'
+requires-python = '>=3.10'
+dependencies = ['lxml>=5']
+
+[project.optional-dependencies]
+dev = ['ruff', 'pylint']
+
+[project.gui-scripts]
+xml-alphabetizer = 'xml_alphabetizer.app:main'
+
+[tool.setuptools]
+packages = ['xml_alphabetizer']
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ['E', 'F', 'W', 'I', 'Q', 'B', 'UP', 'SIM']
+
+[tool.ruff.lint.isort]
+force-single-line = true
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = 'single'
+
+[tool.ruff.format]
+quote-style = 'single'
+
+[tool.pylint.main]
+extension-pkg-allow-list = ['lxml']
+
+[tool.pylint.basic]
+# Test names describe themselves, so they do not need docstrings.
+no-docstring-rgx = '^(_|test_)'
