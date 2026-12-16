@@ -80,7 +80,9 @@ def _sort_name(element, sort_attribute):
 
 def _collation_key(text):
     """Approximate .NET ordering: ignore case, then put lowercase first."""
-    return text.casefold(), text.swapcase()
+    ignoring_case = text.casefold()
+    lowercase_first = text.swapcase()  # Breaks ties: "b" before "B".
+    return ignoring_case, lowercase_first
 
 
 def _copy_attributes(source, target, order):

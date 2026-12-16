@@ -37,76 +37,63 @@ class AlphabetizerWindow:
         _stretch(root, row=0, column=0)
         _stretch(frame, row=3, column=1)
 
-        self.source_entry = self._add_source_row(frame)
-        self._add_option_rows(frame)
-        self.order_box = self._add_order_box(frame)
-        self._add_buttons(frame)
-        self.result_box = self._add_result_box(frame)
+        self.source_entry = ttk.Entry(frame, textvariable=self.source)
+        depth_input = ttk.Spinbox(
+            frame, from_=0, to=100, width=6, textvariable=self.min_depth
+        )
+        attribute_input = ttk.Entry(frame, textvariable=self.sort_attribute)
+        order_group, self.order_box = self._create_order_box(frame)
+        browse_button = ttk.Button(frame, text='Browse...', command=self.browse)
+        generate_button = ttk.Button(frame, text='Generate', command=self.generate)
+        reset_button = ttk.Button(frame, text='Reset', command=self.reset)
+        result_frame, self.result_box = self._create_result_box(frame)
+
+        # The window reads here as it looks on screen: one line per row.
+        # None leaves a cell to the widget beside or above it.
+        _lay_out(
+            [
+                ['Source XML', self.source_entry, None, browse_button],
+                [
+                    'Minimum Tree Depth to Apply Sort At',
+                    depth_input,
+                    order_group,
+                    generate_button,
+                ],
+                ['Sort By Attribute Name', attribute_input, None, reset_button],
+            ],
+            frame,
+        )
+        self.source_entry.grid(columnspan=2, sticky='ew')
+        depth_input.grid(sticky='w', pady=PADDING)
+        attribute_input.grid(sticky='ew')
+        order_group.grid(rowspan=2)
+        result_frame.grid(row=3, column=0, columnspan=4, sticky='nsew', pady=(10, 0))
 
         root.bind('<Return>', lambda _event: self.generate())
         root.bind('<Escape>', lambda _event: self.reset())
         self.source_entry.focus_set()
 
-    # Layout
+    # Widgets made of several parts
 
-    def _add_source_row(self, frame):
-        label = ttk.Label(frame, text='Source XML')
-        label.grid(row=0, column=0, sticky='w')
-
-        entry = ttk.Entry(frame, textvariable=self.source)
-        entry.grid(row=0, column=1, columnspan=2, sticky='ew', padx=PADDING)
-        return entry
-
-    def _add_option_rows(self, frame):
-        depth_label = ttk.Label(frame, text='Minimum Tree Depth to Apply Sort At')
-        depth_label.grid(row=1, column=0, sticky='w')
-
-        depth_input = ttk.Spinbox(
-            frame, from_=0, to=100, width=6, textvariable=self.min_depth
-        )
-        depth_input.grid(row=1, column=1, sticky='w', padx=PADDING, pady=PADDING)
-
-        attribute_label = ttk.Label(frame, text='Sort By Attribute Name')
-        attribute_label.grid(row=2, column=0, sticky='w')
-
-        attribute_input = ttk.Entry(frame, textvariable=self.sort_attribute)
-        attribute_input.grid(row=2, column=1, sticky='ew', padx=PADDING)
-
-    def _add_order_box(self, frame):
-        group = ttk.LabelFrame(frame, text='Sort Attributes', padding=PADDING)
-        group.grid(row=1, column=2, rowspan=2, padx=PADDING)
-
+    def _create_order_box(self, parent):
+        group = ttk.LabelFrame(parent, text='Sort Attributes', padding=PADDING)
         order_box = ttk.Combobox(group, values=ORDER_LABELS, state='readonly', width=11)
         order_box.current(AttributeOrder.NONE)
-        order_box.grid()
-        return order_box
+        order_box.pack()
+        return group, order_box
 
-    def _add_buttons(self, frame):
-        buttons = (
-            ('Browse...', self.browse),
-            ('Generate', self.generate),
-            ('Reset', self.reset),
-        )
-        for row, (text, command) in enumerate(buttons):
-            button = ttk.Button(frame, text=text, command=command)
-            button.grid(row=row, column=3)
-
-    def _add_result_box(self, parent):
+    def _create_result_box(self, parent):
         frame = ttk.Frame(parent)
-        frame.grid(row=3, column=0, columnspan=4, sticky='nsew', pady=(10, 0))
-        _stretch(frame, row=0, column=0)
-
         text = tk.Text(frame, wrap='none', state='disabled', width=70, height=18)
-        text.grid(row=0, column=0, sticky='nsew')
-
         vertical = ttk.Scrollbar(frame, orient='vertical', command=text.yview)
-        vertical.grid(row=0, column=1, sticky='ns')
-
         horizontal = ttk.Scrollbar(frame, orient='horizontal', command=text.xview)
-        horizontal.grid(row=1, column=0, sticky='ew')
-
         text.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
-        return text
+
+        _stretch(frame, row=0, column=0)
+        text.grid(row=0, column=0, sticky='nsew')
+        vertical.grid(row=0, column=1, sticky='ns')
+        horizontal.grid(row=1, column=0, sticky='ew')
+        return frame, text
 
     # Actions
 
@@ -161,6 +148,18 @@ class AlphabetizerWindow:
             sort_attribute=self.sort_attribute.get(),
             attribute_order=AttributeOrder(self.order_box.current()),
         )
+
+
+def _lay_out(rows, parent):
+    """Place a table of widgets on a grid. A string becomes a label."""
+    for row, cells in enumerate(rows):
+        for column, cell in enumerate(cells):
+            if cell is None:
+                continue
+            if isinstance(cell, str):
+                ttk.Label(parent, text=cell).grid(row=row, column=column, sticky='w')
+            else:
+                cell.grid(row=row, column=column, padx=PADDING if column < 3 else 0)
 
 
 def _stretch(widget, row, column):
